@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">群消息转发</string>
+    <string name="listener_name">微信群通知读取</string>
+    <string name="relay_channel_name">匹配的微信群消息</string>
+    <string name="relay_channel_description">发送到手环的指定微信群消息</string>
+    <string name="test_channel_name">转发测试</string>
+    <string name="keep_alive_channel_name">后台转发服务</string>
+    <string name="keep_alive_channel_description">保持锁屏期间的微信通知转发</string>
+    <string name="keep_alive_notification_title">群消息转发正在运行</string>
+    <string name="keep_alive_notification_text">锁屏期间继续监听指定微信群消息</string>
+    <string name="status_format">通知权限：%1$s    转发通知：%2$s    后台保活：%3$s    监听器：%4$s</string>
+    <string name="authorized">已授权</string>
+    <string name="not_authorized">未授权</string>
+    <string name="enabled">已开启</string>
+    <string name="not_enabled">未开启</string>
+    <string name="running">运行中</string>
+    <string name="not_running">未运行</string>
+    <string name="connected">已连接</string>
+    <string name="not_connected">未连接</string>
+</resources>
