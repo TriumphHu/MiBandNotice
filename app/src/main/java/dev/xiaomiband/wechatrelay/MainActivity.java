@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.TimePickerDialog;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -27,6 +28,8 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.Locale;
+
 public final class MainActivity extends Activity {
     private static final String TEST_CHANNEL_ID = "relay_test";
     private static final int NOTIFICATION_PERMISSION_REQUEST = 100;
@@ -34,6 +37,11 @@ public final class MainActivity extends Activity {
     private SharedPreferences preferences;
     private EditText groupsInput;
     private Switch enabledSwitch;
+    private Switch scheduleSwitch;
+    private Button startTimeButton;
+    private Button endTimeButton;
+    private int startMinute = RelaySchedule.DEFAULT_START_MINUTE;
+    private int endMinute = RelaySchedule.DEFAULT_END_MINUTE;
     private TextView statusView;
     private TextView diagnosticView;
     private final Handler refreshHandler = new Handler(Looper.getMainLooper());
@@ -98,7 +106,28 @@ public final class MainActivity extends Activity {
         groupsInput.setMaxLines(8);
         content.addView(groupsInput, fullWidth());
 
-        Button save = button("保存群名单");
+        TextView scheduleTitle = text("每日转发时间", 18, true);
+        scheduleTitle.setPadding(0, dp(16), 0, dp(8));
+        content.addView(scheduleTitle);
+
+        scheduleSwitch = new Switch(this);
+        scheduleSwitch.setText("限定每日转发时段");
+        content.addView(scheduleSwitch, fullWidth());
+
+        startTimeButton = button("");
+        startTimeButton.setOnClickListener(view -> showTimePicker(true));
+        content.addView(startTimeButton, fullWidth());
+
+        endTimeButton = button("");
+        endTimeButton.setOnClickListener(view -> showTimePicker(false));
+        content.addView(endTimeButton, fullWidth());
+
+        scheduleSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
+                updateTimeControls());
+        content.addView(text("关闭时全天转发。支持跨午夜，起止时间相同也表示全天。", 14, false),
+                fullWidth());
+
+        Button save = button("保存设置");
         save.setOnClickListener(view -> savePreferences());
         content.addView(save, fullWidth());
 
@@ -138,6 +167,36 @@ public final class MainActivity extends Activity {
                 WechatNotificationListener.KEY_GROUPS, ""));
         enabledSwitch.setChecked(preferences.getBoolean(
                 WechatNotificationListener.KEY_ENABLED, true));
+        startMinute = preferences.getInt(WechatNotificationListener.KEY_START_MINUTE,
+                RelaySchedule.DEFAULT_START_MINUTE);
+        endMinute = preferences.getInt(WechatNotificationListener.KEY_END_MINUTE,
+                RelaySchedule.DEFAULT_END_MINUTE);
+        scheduleSwitch.setChecked(preferences.getBoolean(
+                WechatNotificationListener.KEY_SCHEDULE_ENABLED, false));
+        updateTimeControls();
+    }
+
+    private void showTimePicker(boolean startTime) {
+        int selectedMinute = startTime ? startMinute : endMinute;
+        new TimePickerDialog(this, (view, hourOfDay, minute) -> {
+            if (startTime) {
+                startMinute = hourOfDay * 60 + minute;
+            } else {
+                endMinute = hourOfDay * 60 + minute;
+            }
+            updateTimeControls();
+        }, selectedMinute / 60, selectedMinute % 60, true).show();
+    }
+
+    private void updateTimeControls() {
+        startTimeButton.setText(getString(R.string.schedule_start_time, formatMinute(startMinute)));
+        endTimeButton.setText(getString(R.string.schedule_end_time, formatMinute(endMinute)));
+        startTimeButton.setEnabled(scheduleSwitch.isChecked());
+        endTimeButton.setEnabled(scheduleSwitch.isChecked());
+    }
+
+    private static String formatMinute(int minute) {
+        return String.format(Locale.ROOT, "%02d:%02d", minute / 60, minute % 60);
     }
 
     private void savePreferences() {
@@ -146,6 +205,10 @@ public final class MainActivity extends Activity {
                         groupsInput.getText().toString().trim())
                 .putBoolean(WechatNotificationListener.KEY_ENABLED,
                         enabledSwitch.isChecked())
+                .putBoolean(WechatNotificationListener.KEY_SCHEDULE_ENABLED,
+                        scheduleSwitch.isChecked())
+                .putInt(WechatNotificationListener.KEY_START_MINUTE, startMinute)
+                .putInt(WechatNotificationListener.KEY_END_MINUTE, endMinute)
                 .apply();
         if (enabledSwitch.isChecked()) {
             RelayKeepAliveService.start(this);

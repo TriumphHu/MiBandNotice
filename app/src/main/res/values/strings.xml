@@ -10,6 +10,8 @@
     <string name="keep_alive_notification_title">群消息转发正在运行</string>
     <string name="keep_alive_notification_text">锁屏期间继续监听指定微信群消息</string>
     <string name="status_format">通知权限：%1$s    转发通知：%2$s    后台保活：%3$s    监听器：%4$s</string>
+    <string name="schedule_start_time">开始时间 %1$s</string>
+    <string name="schedule_end_time">结束时间 %1$s</string>
     <string name="authorized">已授权</string>
     <string name="not_authorized">未授权</string>
     <string name="enabled">已开启</string>

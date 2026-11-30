@@ -32,6 +32,15 @@ The generated APK is `app/build/outputs/apk/debug/chatNotice-v0.2.1.apk`. Its ve
 
 The diagnostic panel displays the actual `title`, `text`, `subText`, and `conversationTitle` fields received from WeChat. It also compares the source post time with the listener callback time, which helps distinguish WeChat delivery delays from HyperOS background suspension.
 
+## Daily Forwarding Window
+
+Forwarding is available all day by default. Enable the daily time window, select a start time and an end time, then tap Save Settings to forward matching group messages only during that window each day.
+
+- Uses the phone's local time with minute precision, including the start time and excluding the end time.
+- Supports overnight windows, such as `22:00–07:00` the following day.
+- Disabling the time window or choosing identical start and end times allows forwarding all day.
+- Notifications received outside the window are skipped.
+
 ## Privacy
 
 Android notification access is a broad system permission, but the listener processes only notifications from the `com.tencent.mm` package. The app declares no network permission. Group names and the latest notification diagnostic are stored only in the app's private local storage and are excluded from backup and device transfer.
