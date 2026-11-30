@@ -15,6 +15,7 @@ import android.text.format.DateFormat;
 
 import java.time.LocalTime;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -25,6 +26,7 @@ public final class WechatNotificationListener extends NotificationListenerServic
     static final String KEY_SCHEDULE_ENABLED = "schedule_enabled";
     static final String KEY_START_MINUTE = "schedule_start_minute";
     static final String KEY_END_MINUTE = "schedule_end_minute";
+    static final String KEY_WINDOWS = "schedule_windows";
     static final String KEY_LAST_DIAGNOSTIC = "last_diagnostic";
     private static final String WECHAT_PACKAGE = "com.tencent.mm";
     private static final String CHANNEL_ID = "matched_wechat_groups";
@@ -41,6 +43,13 @@ public final class WechatNotificationListener extends NotificationListenerServic
 
     static boolean isConnected() {
         return connected;
+    }
+
+    static List<RelaySchedule.Window> loadTimeWindows(SharedPreferences preferences) {
+        return RelaySchedule.parseWindows(
+                preferences.getString(KEY_WINDOWS, null),
+                preferences.getInt(KEY_START_MINUTE, RelaySchedule.DEFAULT_START_MINUTE),
+                preferences.getInt(KEY_END_MINUTE, RelaySchedule.DEFAULT_END_MINUTE));
     }
 
     @Override
@@ -93,10 +102,9 @@ public final class WechatNotificationListener extends NotificationListenerServic
 
         if (preferences.getBoolean(KEY_SCHEDULE_ENABLED, false)) {
             LocalTime now = LocalTime.now();
-            if (!RelaySchedule.isWithinWindow(
+            if (!RelaySchedule.isWithinAnyWindow(
                     now.getHour() * 60 + now.getMinute(),
-                    preferences.getInt(KEY_START_MINUTE, RelaySchedule.DEFAULT_START_MINUTE),
-                    preferences.getInt(KEY_END_MINUTE, RelaySchedule.DEFAULT_END_MINUTE))) {
+                    loadTimeWindows(preferences))) {
                 return;
             }
         }

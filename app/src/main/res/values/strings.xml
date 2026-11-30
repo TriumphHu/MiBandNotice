@@ -12,6 +12,9 @@
     <string name="status_format">通知权限：%1$s    转发通知：%2$s    后台保活：%3$s    监听器：%4$s</string>
     <string name="schedule_start_time">开始时间 %1$s</string>
     <string name="schedule_end_time">结束时间 %1$s</string>
+    <string name="schedule_start_title">开始时间</string>
+    <string name="schedule_end_title">结束时间</string>
+    <string name="schedule_window_number">时间段 %1$d</string>
     <string name="authorized">已授权</string>
     <string name="not_authorized">未授权</string>
     <string name="enabled">已开启</string>

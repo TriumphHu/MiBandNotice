@@ -2,10 +2,10 @@ package dev.xiaomiband.wechatrelay;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.TimePickerDialog;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -20,14 +20,18 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.text.InputType;
 import android.view.View;
+import android.view.Gravity;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.TimePicker;
 import android.widget.Toast;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 public final class MainActivity extends Activity {
@@ -38,10 +42,9 @@ public final class MainActivity extends Activity {
     private EditText groupsInput;
     private Switch enabledSwitch;
     private Switch scheduleSwitch;
-    private Button startTimeButton;
-    private Button endTimeButton;
-    private int startMinute = RelaySchedule.DEFAULT_START_MINUTE;
-    private int endMinute = RelaySchedule.DEFAULT_END_MINUTE;
+    private LinearLayout timeWindowsContainer;
+    private Button addTimeWindowButton;
+    private final List<RelaySchedule.Window> timeWindows = new ArrayList<>();
     private TextView statusView;
     private TextView diagnosticView;
     private final Handler refreshHandler = new Handler(Looper.getMainLooper());
@@ -114,13 +117,17 @@ public final class MainActivity extends Activity {
         scheduleSwitch.setText("限定每日转发时段");
         content.addView(scheduleSwitch, fullWidth());
 
-        startTimeButton = button("");
-        startTimeButton.setOnClickListener(view -> showTimePicker(true));
-        content.addView(startTimeButton, fullWidth());
+        timeWindowsContainer = new LinearLayout(this);
+        timeWindowsContainer.setOrientation(LinearLayout.VERTICAL);
+        content.addView(timeWindowsContainer, fullWidth());
 
-        endTimeButton = button("");
-        endTimeButton.setOnClickListener(view -> showTimePicker(false));
-        content.addView(endTimeButton, fullWidth());
+        addTimeWindowButton = button("添加时间段");
+        addTimeWindowButton.setOnClickListener(view -> {
+            timeWindows.add(new RelaySchedule.Window(
+                    RelaySchedule.DEFAULT_START_MINUTE, RelaySchedule.DEFAULT_END_MINUTE));
+            updateTimeControls();
+        });
+        content.addView(addTimeWindowButton, fullWidth());
 
         scheduleSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
                 updateTimeControls());
@@ -167,32 +174,77 @@ public final class MainActivity extends Activity {
                 WechatNotificationListener.KEY_GROUPS, ""));
         enabledSwitch.setChecked(preferences.getBoolean(
                 WechatNotificationListener.KEY_ENABLED, true));
-        startMinute = preferences.getInt(WechatNotificationListener.KEY_START_MINUTE,
-                RelaySchedule.DEFAULT_START_MINUTE);
-        endMinute = preferences.getInt(WechatNotificationListener.KEY_END_MINUTE,
-                RelaySchedule.DEFAULT_END_MINUTE);
+        timeWindows.clear();
+        timeWindows.addAll(WechatNotificationListener.loadTimeWindows(preferences));
         scheduleSwitch.setChecked(preferences.getBoolean(
                 WechatNotificationListener.KEY_SCHEDULE_ENABLED, false));
         updateTimeControls();
     }
 
-    private void showTimePicker(boolean startTime) {
-        int selectedMinute = startTime ? startMinute : endMinute;
-        new TimePickerDialog(this, (view, hourOfDay, minute) -> {
-            if (startTime) {
-                startMinute = hourOfDay * 60 + minute;
-            } else {
-                endMinute = hourOfDay * 60 + minute;
-            }
-            updateTimeControls();
-        }, selectedMinute / 60, selectedMinute % 60, true).show();
+    private void showTimePicker(RelaySchedule.Window window, boolean startTime) {
+        int selectedMinute = startTime ? window.startMinute : window.endMinute;
+        View pickerView = getLayoutInflater().inflate(R.layout.dialog_time_picker, null);
+        TimePicker picker = pickerView.findViewById(R.id.time_picker);
+        picker.setIs24HourView(true);
+        picker.setHour(selectedMinute / 60);
+        picker.setMinute(selectedMinute % 60);
+        new AlertDialog.Builder(this)
+                .setTitle(startTime ? R.string.schedule_start_title : R.string.schedule_end_title)
+                .setView(pickerView)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    picker.clearFocus();
+                    int minute = picker.getHour() * 60 + picker.getMinute();
+                    if (startTime) {
+                        window.startMinute = minute;
+                    } else {
+                        window.endMinute = minute;
+                    }
+                    updateTimeControls();
+                })
+                .show();
     }
 
     private void updateTimeControls() {
-        startTimeButton.setText(getString(R.string.schedule_start_time, formatMinute(startMinute)));
-        endTimeButton.setText(getString(R.string.schedule_end_time, formatMinute(endMinute)));
-        startTimeButton.setEnabled(scheduleSwitch.isChecked());
-        endTimeButton.setEnabled(scheduleSwitch.isChecked());
+        timeWindowsContainer.removeAllViews();
+        boolean enabled = scheduleSwitch.isChecked();
+        addTimeWindowButton.setEnabled(enabled);
+        for (int index = 0; index < timeWindows.size(); index++) {
+            RelaySchedule.Window window = timeWindows.get(index);
+            LinearLayout windowView = new LinearLayout(this);
+            windowView.setOrientation(LinearLayout.VERTICAL);
+
+            LinearLayout header = new LinearLayout(this);
+            header.setGravity(Gravity.CENTER_VERTICAL);
+            header.addView(text(getString(R.string.schedule_window_number, index + 1), 16, true),
+                    new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            Button remove = button("删除");
+            remove.setEnabled(enabled);
+            remove.setOnClickListener(view -> {
+                timeWindows.remove(window);
+                updateTimeControls();
+            });
+            header.addView(remove);
+            windowView.addView(header);
+
+            LinearLayout times = new LinearLayout(this);
+            Button start = button(getString(R.string.schedule_start_time,
+                    formatMinute(window.startMinute)));
+            start.setEnabled(enabled);
+            start.setOnClickListener(view -> showTimePicker(window, true));
+            times.addView(start, new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            Button end = button(getString(R.string.schedule_end_time,
+                    formatMinute(window.endMinute)));
+            end.setEnabled(enabled);
+            end.setOnClickListener(view -> showTimePicker(window, false));
+            LinearLayout.LayoutParams endParams = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+            endParams.leftMargin = dp(8);
+            times.addView(end, endParams);
+            windowView.addView(times);
+            timeWindowsContainer.addView(windowView, fullWidth());
+        }
     }
 
     private static String formatMinute(int minute) {
@@ -200,6 +252,10 @@ public final class MainActivity extends Activity {
     }
 
     private void savePreferences() {
+        if (scheduleSwitch.isChecked() && timeWindows.isEmpty()) {
+            Toast.makeText(this, "请至少添加一个转发时段", Toast.LENGTH_SHORT).show();
+            return;
+        }
         preferences.edit()
                 .putString(WechatNotificationListener.KEY_GROUPS,
                         groupsInput.getText().toString().trim())
@@ -207,8 +263,8 @@ public final class MainActivity extends Activity {
                         enabledSwitch.isChecked())
                 .putBoolean(WechatNotificationListener.KEY_SCHEDULE_ENABLED,
                         scheduleSwitch.isChecked())
-                .putInt(WechatNotificationListener.KEY_START_MINUTE, startMinute)
-                .putInt(WechatNotificationListener.KEY_END_MINUTE, endMinute)
+                .putString(WechatNotificationListener.KEY_WINDOWS,
+                        RelaySchedule.serializeWindows(timeWindows))
                 .apply();
         if (enabledSwitch.isChecked()) {
             RelayKeepAliveService.start(this);

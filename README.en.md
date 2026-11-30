@@ -34,8 +34,10 @@ The diagnostic panel displays the actual `title`, `text`, `subText`, and `conver
 
 ## Daily Forwarding Window
 
-Forwarding is available all day by default. Enable the daily time window, select a start time and an end time, then tap Save Settings to forward matching group messages only during that window each day.
+Forwarding is available all day by default. Enable daily time windows, select a start and end time for each window, then tap Save Settings to forward matching group messages during any configured window each day.
 
+- Add or delete windows as needed. For example, use `09:00–12:00` and `14:00–18:00` to pause forwarding during lunch.
+- Select hours and minutes with a 24-hour spinner picker. An existing single window is retained as one entry in the list.
 - Uses the phone's local time with minute precision, including the start time and excluding the end time.
 - Supports overnight windows, such as `22:00–07:00` the following day.
 - Disabling the time window or choosing identical start and end times allows forwarding all day.
